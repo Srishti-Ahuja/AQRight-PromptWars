@@ -45,8 +45,11 @@ describe('fetchCommuteComparison coverage branches', () => {
             sensitivity: 'none',
             occupation: 'student',
             peakWindow: 'morning_7_10',
+            commuteMode: 'closed_car',
           },
         ],
+        triggers: [],
+        isSubmitted: false,
       },
       memberId: 'm1',
     };
