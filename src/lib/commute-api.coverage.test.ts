@@ -69,6 +69,8 @@ describe('fetchCommuteComparison coverage branches', () => {
         members: [
           { id: 'm2', name: 'Adult', ageGroup: 'adult', sensitivity: 'none', occupation: 'student', peakWindow: 'morning_7_10', commuteMode: 'metro_train' },
         ],
+        triggers: [],
+        isSubmitted: false,
       },
       memberId: 'nonexistent', // will not find a member
     };
