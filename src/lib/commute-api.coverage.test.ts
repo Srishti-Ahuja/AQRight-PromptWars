@@ -42,7 +42,9 @@ describe('fetchCommuteComparison coverage branches', () => {
             id: 'm1',
             name: 'Child Rider',
             ageGroup: 'child',
-            commuteMode: 'closed_car',
+            sensitivity: 'none',
+            occupation: 'student',
+            peakWindow: 'morning_7_10',
           },
         ],
       },
@@ -62,7 +64,7 @@ describe('fetchCommuteComparison coverage branches', () => {
       travelMode: 'cycling',
       household: {
         members: [
-          { id: 'm2', name: 'Adult', ageGroup: 'adult', commuteMode: 'metro_train' },
+          { id: 'm2', name: 'Adult', ageGroup: 'adult', sensitivity: 'none', occupation: 'student', peakWindow: 'morning_7_10', commuteMode: 'metro_train' },
         ],
       },
       memberId: 'nonexistent', // will not find a member
