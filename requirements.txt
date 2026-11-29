@@ -14,5 +14,3 @@ python-dotenv>=1.0.0
 # Development & Testing
 pytest>=8.2.0
 pytest-asyncio>=0.23.0
-types-starlette
-types-fastapi
