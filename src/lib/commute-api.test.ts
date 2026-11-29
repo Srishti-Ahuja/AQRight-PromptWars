@@ -39,6 +39,7 @@ describe('fetchCommuteComparison', () => {
       exposureSavingsPercent: 18.5,
       inhaledPm25AvoidedUg: 6.2,
       comparisonSummary: 'Route 1 offers lower cumulative PM2.5 exposure.',
+      inhaledDose: [{ routeIndex: 0, inhaledDose: 31.5 }],
     };
 
     const fetchMock = vi.fn().mockResolvedValue({
