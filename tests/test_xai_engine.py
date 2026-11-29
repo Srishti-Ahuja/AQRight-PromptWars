@@ -42,10 +42,10 @@ from app.models.schemas import (
 )
 from app.services.xai_engine import generate_xai_recommendations
 
-
 # ---------------------------------------------------------------------------
 # Factories
 # ---------------------------------------------------------------------------
+
 
 def _make_telemetry(
     pm25: float = 265.0,
@@ -158,6 +158,7 @@ CLEAN_TELEMETRY = _make_telemetry(pm25=25.0, pm10=40.0, blh=1500.0, is_trapped=F
 # Submission guard
 # ===========================================================================
 
+
 class TestSubmissionGuard:
     def test_unsubmitted_returns_empty_list(self):
         hh = _make_household(is_submitted=False)
@@ -204,6 +205,7 @@ class TestSubmissionGuard:
 # Inversion window recommendation
 # ===========================================================================
 
+
 class TestInversionWindowRecommendation:
     def test_trapped_smog_generates_inversion_rec(self):
         hh = _make_household()
@@ -249,14 +251,21 @@ class TestInversionWindowRecommendation:
         hh = _make_household(elevation=FloorElevation.HIGH_8_PLUS)
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         inv = next(r for r in recs if r.id == "rec_inversion_window")
-        assert "8th+" in inv.personalized_instruction or "plume" in inv.personalized_instruction.lower()
+        assert (
+            "8th+" in inv.personalized_instruction
+            or "plume" in inv.personalized_instruction.lower()
+        )
 
     def test_ground_instruction_mentions_no2_or_road(self):
         hh = _make_household(elevation=FloorElevation.GROUND_1_2)
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         inv = next(r for r in recs if r.id == "rec_inversion_window")
         instruction_lower = inv.personalized_instruction.lower()
-        assert "no2" in instruction_lower or "tailpipe" in instruction_lower or "ground" in instruction_lower
+        assert (
+            "no2" in instruction_lower
+            or "tailpipe" in instruction_lower
+            or "ground" in instruction_lower
+        )
 
     def test_hepa_filtration_direction_is_mitigating(self):
         hh = _make_household(air_filtration=AirFiltration.HEPA)
@@ -281,6 +290,7 @@ class TestInversionWindowRecommendation:
 # Tadka recommendation
 # ===========================================================================
 
+
 class TestTadkaRecommendation:
     def test_tadka_trigger_generates_rec(self):
         hh = _make_household(triggers=[HouseholdTrigger.TADKA])
@@ -295,13 +305,17 @@ class TestTadkaRecommendation:
         assert "rec_tadka_mitigation" not in ids
 
     def test_poor_exhaust_gives_critical_priority(self):
-        hh = _make_household(triggers=[HouseholdTrigger.TADKA], kitchen_exhaust=KitchenExhaust.OPEN_WINDOW_NONE)
+        hh = _make_household(
+            triggers=[HouseholdTrigger.TADKA], kitchen_exhaust=KitchenExhaust.OPEN_WINDOW_NONE
+        )
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         tadka_rec = next(r for r in recs if r.id == "rec_tadka_mitigation")
         assert tadka_rec.priority == RecommendationPriority.CRITICAL
 
     def test_ducted_chimney_gives_high_priority(self):
-        hh = _make_household(triggers=[HouseholdTrigger.TADKA], kitchen_exhaust=KitchenExhaust.DUCTED_CHIMNEY)
+        hh = _make_household(
+            triggers=[HouseholdTrigger.TADKA], kitchen_exhaust=KitchenExhaust.DUCTED_CHIMNEY
+        )
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         tadka_rec = next(r for r in recs if r.id == "rec_tadka_mitigation")
         assert tadka_rec.priority == RecommendationPriority.HIGH
@@ -318,6 +332,7 @@ class TestTadkaRecommendation:
 # Dry jhadu recommendation
 # ===========================================================================
 
+
 class TestDryJhaduRecommendation:
     def test_jhadu_trigger_generates_rec(self):
         hh = _make_household(triggers=[HouseholdTrigger.DRY_JHADU])
@@ -332,15 +347,21 @@ class TestDryJhaduRecommendation:
         assert "rec_wet_mopping" not in ids
 
     def test_ground_floor_jhadu_instruction_mentions_ground(self):
-        hh = _make_household(triggers=[HouseholdTrigger.DRY_JHADU], elevation=FloorElevation.GROUND_1_2)
+        hh = _make_household(
+            triggers=[HouseholdTrigger.DRY_JHADU], elevation=FloorElevation.GROUND_1_2
+        )
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         jhadu = next(r for r in recs if r.id == "rec_wet_mopping")
-        assert "ground" in jhadu.personalized_instruction.lower() or "Ground" in jhadu.personalized_instruction
+        assert (
+            "ground" in jhadu.personalized_instruction.lower()
+            or "Ground" in jhadu.personalized_instruction
+        )
 
 
 # ===========================================================================
 # Agarbatti / mosquito coil recommendation
 # ===========================================================================
+
 
 class TestIncenseAndCoilRecommendation:
     def test_agarbatti_generates_rec(self):
@@ -377,6 +398,7 @@ class TestIncenseAndCoilRecommendation:
 # ===========================================================================
 # Family member recommendations
 # ===========================================================================
+
 
 class TestTwoWheelerCommuterRec:
     def test_two_wheeler_generates_commute_rec(self):
@@ -528,6 +550,7 @@ class TestClosedCarRecommendation:
 # SHAP weight integrity
 # ===========================================================================
 
+
 class TestSHAPIntegrity:
     def test_shap_weights_sum_near_100_for_all_recs(self):
         hh = _make_household(
@@ -542,9 +565,9 @@ class TestSHAPIntegrity:
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         for rec in recs:
             total = sum(a.weight_percent for a in rec.shap_attributions)
-            assert 85 <= total <= 115, (
-                f"SHAP weights sum {total:.1f}% outside ±15% for rec {rec.id}"
-            )
+            assert (
+                85 <= total <= 115
+            ), f"SHAP weights sum {total:.1f}% outside ±15% for rec {rec.id}"
 
     def test_shap_attributions_non_empty(self):
         hh = _make_household(triggers=[HouseholdTrigger.TADKA])
@@ -572,6 +595,7 @@ class TestSHAPIntegrity:
 # Counterfactual dose ordering
 # ===========================================================================
 
+
 class TestCounterfactualOrdering:
     def test_action_dose_lte_baseline_dose(self):
         hh = _make_household(
@@ -581,9 +605,9 @@ class TestCounterfactualOrdering:
         recs = generate_xai_recommendations(SEVERE_TELEMETRY, hh)
         for rec in recs:
             cf = rec.counterfactual
-            assert cf.action_inhaled_dose_ugd <= cf.baseline_inhaled_dose_ugd, (
-                f"Action dose {cf.action_inhaled_dose_ugd} > baseline {cf.baseline_inhaled_dose_ugd} for {rec.id}"
-            )
+            assert (
+                cf.action_inhaled_dose_ugd <= cf.baseline_inhaled_dose_ugd
+            ), f"Action dose {cf.action_inhaled_dose_ugd} > baseline {cf.baseline_inhaled_dose_ugd} for {rec.id}"
 
     def test_dose_avoided_is_positive(self):
         hh = _make_household(triggers=[HouseholdTrigger.TADKA])
@@ -607,6 +631,7 @@ class TestCounterfactualOrdering:
 # ===========================================================================
 # Scientific grounding fields
 # ===========================================================================
+
 
 class TestScientificGrounding:
     def test_cpcb_citation_non_empty(self):
@@ -638,14 +663,17 @@ class TestScientificGrounding:
 # Multi-member accumulation and recommendation IDs uniqueness
 # ===========================================================================
 
+
 class TestMultiMemberHousehold:
     def test_multi_member_gives_more_recs_than_single(self):
         single_hh = _make_household(members=[_make_member(id="solo")])
-        multi_hh = _make_household(members=[
-            _make_member(id="m1", commute_mode=CommuteMode.TWO_WHEELER_AUTO),
-            _make_member(id="m2", sensitivity=HealthSensitivity.ASTHMA_BRONCHITIS),
-            _make_member(id="m3", age_group=AgeGroup.SENIOR),
-        ])
+        multi_hh = _make_household(
+            members=[
+                _make_member(id="m1", commute_mode=CommuteMode.TWO_WHEELER_AUTO),
+                _make_member(id="m2", sensitivity=HealthSensitivity.ASTHMA_BRONCHITIS),
+                _make_member(id="m3", age_group=AgeGroup.SENIOR),
+            ]
+        )
         single_recs = generate_xai_recommendations(SEVERE_TELEMETRY, single_hh)
         multi_recs = generate_xai_recommendations(SEVERE_TELEMETRY, multi_hh)
         assert len(multi_recs) > len(single_recs)

@@ -303,4 +303,3 @@ export async function searchIndianCities(query: string): Promise<CityPreset[]> {
     return presetMatches;
   }
 }
-

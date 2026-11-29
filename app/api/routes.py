@@ -28,13 +28,12 @@ from app.services.xai_engine import generate_xai_recommendations
 router = APIRouter()
 
 
-
 @router.get(
     "/telemetry",
     response_model=TelemetryResponse,
     summary="Fetch live Indian CPCB/Open-Meteo telemetry",
     description="Retrieves live air quality telemetry, NAQI breakpoint sub-indices, and boundary mixing layer height with 15-minute TTL caching.",
-)
+)  # type: ignore[misc]
 async def get_telemetry(
     lat: float = Query(28.6469, description="Latitude coordinate", ge=-90.0, le=90.0),
     lon: float = Query(77.3160, description="Longitude coordinate", ge=-180.0, le=180.0),
@@ -54,9 +53,9 @@ async def get_telemetry(
             state=state,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to retrieve telemetry data: {str(exc)}")
-
-
+        raise HTTPException(
+            status_code=500, detail=f"Failed to retrieve telemetry data: {str(exc)}"
+        )
 
 
 @router.get(
@@ -64,7 +63,7 @@ async def get_telemetry(
     response_model=List[CityPresetResponse],
     summary="Get curated Indian CPCB monitoring station presets",
     description="Returns preconfigured major metropolitan monitoring hubs (Delhi Anand Vihar, Mumbai BKC, Bengaluru, etc.).",
-)
+)  # type: ignore[misc]
 async def get_presets() -> List[CityPresetResponse]:
     """Endpoint returning curated station presets."""
     return INDIAN_STATION_PRESETS
@@ -75,7 +74,7 @@ async def get_presets() -> List[CityPresetResponse]:
     response_model=List[CityPresetResponse],
     summary="Search Indian cities & localities",
     description="Geocoding autocomplete constrained strictly to Indian geography with 350ms frontend debouncing.",
-)
+)  # type: ignore[misc]
 async def search_cities(
     q: str = Query(..., min_length=2, description="Search query string")
 ) -> List[CityPresetResponse]:
@@ -88,7 +87,7 @@ async def search_cities(
     response_model=RecommendationResponse,
     summary="Generate Explainable AI (XAI) recommendations",
     description="Computes hyper-personalized recommendations with SHAP feature attribution weights and counterfactual exposure reductions.",
-)
+)  # type: ignore[misc]
 async def compute_recommendations(
     payload: RecommendationRequest,
 ) -> RecommendationResponse:
@@ -98,12 +97,14 @@ async def compute_recommendations(
         household=payload.household,
     )
 
-    critical_count = sum(1 for r in recommendations if r.priority == RecommendationPriority.CRITICAL)
+    critical_count = sum(
+        1 for r in recommendations if r.priority == RecommendationPriority.CRITICAL
+    )
 
     return RecommendationResponse(
         recommendations=recommendations,
-        totalActions=len(recommendations),
-        criticalActions=critical_count,
+        total_actions=len(recommendations),
+        critical_actions=critical_count,
         timestamp=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     )
 
@@ -113,7 +114,7 @@ async def compute_recommendations(
     response_model=SourceAttributionReport,
     summary="Get source attribution breakdown for current telemetry",
     description="Diagnoses primary pollution mechanisms (inversion, road dust, vehicular, photochemical) from multi-pollutant ratios.",
-)
+)  # type: ignore[misc]
 async def get_source_attribution(
     lat: float = Query(28.6469, description="Latitude coordinate", ge=-90.0, le=90.0),
     lon: float = Query(77.3160, description="Longitude coordinate", ge=-180.0, le=180.0),
@@ -124,7 +125,9 @@ async def get_source_attribution(
         telemetry = await get_telemetry_data(lat=lat, lon=lon)
         return compute_source_attribution(telemetry=telemetry, wind_direction_deg=wind_deg)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Source attribution calculation failed: {str(exc)}")
+        raise HTTPException(
+            status_code=500, detail=f"Source attribution calculation failed: {str(exc)}"
+        )
 
 
 @router.post(
@@ -132,7 +135,7 @@ async def get_source_attribution(
     response_model=RouteComparisonResponse,
     summary="Dynamic Clean-Route Commute Comparator",
     description="Compares real OSRM road routes between Source and Destination with sampled live waypoint AQI and personal exposure deltas.",
-)
+)  # type: ignore[misc]
 async def compare_routes(
     payload: RouteCompareRequest,
 ) -> RouteComparisonResponse:
@@ -143,4 +146,3 @@ async def compare_routes(
         raise HTTPException(status_code=400, detail=str(val_err))
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Route comparison failed: {str(exc)}")
-

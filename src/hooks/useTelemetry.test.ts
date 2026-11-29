@@ -117,6 +117,10 @@ describe('useTelemetry hook', () => {
       result.current.selectPreset(targetPreset);
     });
 
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
     expect(result.current.selectedPreset).toEqual(targetPreset);
     expect(result.current.searchQuery).toBe('');
     expect(result.current.searchResults).toEqual([]);
@@ -142,6 +146,10 @@ describe('useTelemetry hook', () => {
 
     act(() => {
       result.current.selectCustomLocation(customLoc);
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
     });
 
     expect(result.current.selectedPreset).toEqual(customLoc);
@@ -209,7 +217,7 @@ describe('useTelemetry hook', () => {
     vi.useRealTimers();
   });
 
-  it('handles geolocation when navigator.geolocation is unavailable', () => {
+  it('handles geolocation when navigator.geolocation is unavailable', async () => {
     Object.defineProperty(navigator, 'geolocation', {
       value: undefined,
       writable: true,
@@ -217,6 +225,9 @@ describe('useTelemetry hook', () => {
     });
 
     const { result } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
 
     act(() => {
       result.current.geolocate();
@@ -254,6 +265,9 @@ describe('useTelemetry hook', () => {
     });
 
     const { result } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
 
     act(() => {
       result.current.geolocate();
@@ -286,6 +300,9 @@ describe('useTelemetry hook', () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('Reverse geocode failure'));
 
     const { result } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
 
     act(() => {
       result.current.geolocate();
@@ -317,6 +334,9 @@ describe('useTelemetry hook', () => {
       configurable: true,
     });
     const { result: r1 } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(r1.current.loading).toBe(false);
+    });
     act(() => {
       r1.current.geolocate();
     });
@@ -329,6 +349,9 @@ describe('useTelemetry hook', () => {
       configurable: true,
     });
     const { result: r2 } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(r2.current.loading).toBe(false);
+    });
     act(() => {
       r2.current.geolocate();
     });
@@ -341,6 +364,9 @@ describe('useTelemetry hook', () => {
       configurable: true,
     });
     const { result: r3 } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(r3.current.loading).toBe(false);
+    });
     act(() => {
       r3.current.geolocate();
     });
@@ -353,6 +379,9 @@ describe('useTelemetry hook', () => {
       configurable: true,
     });
     const { result: r4 } = renderHook(() => useTelemetry());
+    await waitFor(() => {
+      expect(r4.current.loading).toBe(false);
+    });
     act(() => {
       r4.current.geolocate();
     });

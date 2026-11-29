@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run pre-commit hooks
+        run: |
+          python -m pip install pre-commit
+          pre-commit run --all-files
+
+      - name: Lint Python
+        run: flake8 .
+
+      - name: Type check Python
+        run: mypy .
+
+      - name: Run tests (Python)
+        run: pytest
+
+      - name: Lint TypeScript/React
+        run: npm run lint
+
+      - name: Run tests (frontend)
+        run: npm test -- --coverage
+
+      - name: Accessibility tests
+        run: npm run test:accessibility
+
+      - name: Security scans
+        run: |
+          bandit -r app
+          npm audit --audit-level=high
+
+      - name: Build Docker image
+        run: docker build .
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            coverage/**
+            coverage/**/*.xml
+            coverage/**/*.lcov

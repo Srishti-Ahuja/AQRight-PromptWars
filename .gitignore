@@ -26,6 +26,8 @@ wheels/
 .ruff_cache/
 .coverage
 htmlcov/
+coverage/
+
 
 # Virtual Environments
 .env

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import math
+
 from typing import NamedTuple, Sequence
 from app.models.schemas import (
     CPCBBreakdown,
@@ -16,6 +16,7 @@ from app.models.schemas import (
 
 class Breakpoint(NamedTuple):
     """Linear interpolation boundary for air quality sub-index computation."""
+
     b_lo: float
     b_hi: float
     i_lo: int
@@ -24,12 +25,12 @@ class Breakpoint(NamedTuple):
 
 # Official Central Pollution Control Board (CPCB) NAQI Breakpoints
 PM25_BREAKPOINTS: Sequence[Breakpoint] = (
-    Breakpoint(0.0, 30.0, 0, 50),       # Good
-    Breakpoint(31.0, 60.0, 51, 100),    # Satisfactory
-    Breakpoint(61.0, 90.0, 101, 200),   # Moderate
+    Breakpoint(0.0, 30.0, 0, 50),  # Good
+    Breakpoint(31.0, 60.0, 51, 100),  # Satisfactory
+    Breakpoint(61.0, 90.0, 101, 200),  # Moderate
     Breakpoint(91.0, 120.0, 201, 300),  # Poor
-    Breakpoint(121.0, 250.0, 301, 400), # Very Poor
-    Breakpoint(251.0, 500.0, 401, 500), # Severe
+    Breakpoint(121.0, 250.0, 301, 400),  # Very Poor
+    Breakpoint(251.0, 500.0, 401, 500),  # Severe
 )
 
 PM10_BREAKPOINTS: Sequence[Breakpoint] = (
@@ -74,7 +75,9 @@ def calculate_sub_index(concentration: float, breakpoints: Sequence[Breakpoint])
 
     # Extreme concentrations beyond maximum breakpoint: cap at 500
     last = breakpoints[-1]
-    extrapolated = ((last.i_hi - last.i_lo) / (last.b_hi - last.b_lo)) * (concentration - last.b_lo) + last.i_lo
+    extrapolated = ((last.i_hi - last.i_lo) / (last.b_hi - last.b_lo)) * (
+        concentration - last.b_lo
+    ) + last.i_lo
     return min(500, max(0, round(extrapolated)))
 
 
@@ -189,12 +192,12 @@ def calculate_cpcb_breakdown(pm25: float, pm10: float, no2: float) -> CPCBBreakd
     return CPCBBreakdown(
         aqi=overall_aqi,
         category=category,
-        grapStage=grap_stage,
-        dominantPollutant=dominant,
-        subIndices=SubIndices(pm25=pm25_sub, pm10=pm10_sub, no2=no2_sub),
-        colorHex=color_hex,
-        badgeBg=badge_bg,
-        badgeText=badge_text,
+        grap_stage=grap_stage,
+        dominant_pollutant=dominant,
+        sub_indices=SubIndices(pm25=pm25_sub, pm10=pm10_sub, no2=no2_sub),
+        color_hex=color_hex,
+        badge_bg=badge_bg,
+        badge_text=badge_text,
     )
 
 
@@ -249,7 +252,9 @@ def calculate_inhalation_dose(
     return round(dose, 1)
 
 
-def find_optimal_ventilation_window(hourly_points: Sequence[HourlyTelemetryPoint]) -> VentilationWindow:
+def find_optimal_ventilation_window(
+    hourly_points: Sequence[HourlyTelemetryPoint],
+) -> VentilationWindow:
     """Identifies the cleanest afternoon window when solar heating breaks the surface inversion.
 
     In Indian winter atmospheric physics, nocturnal ground cooling creates a radiation inversion
@@ -264,11 +269,11 @@ def find_optimal_ventilation_window(hourly_points: Sequence[HourlyTelemetryPoint
     """
     if not hourly_points:
         return VentilationWindow(
-            startHour=12,
-            endHour=15,
-            avgPm25=120.0,
-            avgMixingHeight=950.0,
-            recommendationText="Ventilate living areas between 12:00 PM and 3:00 PM during peak solar mixing.",
+            start_hour=12,
+            end_hour=15,
+            avg_pm25=120.0,
+            avg_mixing_height=950.0,
+            recommendation_text="Ventilate living areas between 12:00 PM and 3:00 PM during peak solar mixing.",
         )
 
     daytime_points = [p for p in hourly_points if 10 <= p.hour <= 17]
@@ -293,11 +298,11 @@ def find_optimal_ventilation_window(hourly_points: Sequence[HourlyTelemetryPoint
     reduction = round(max(10.0, 100.0 - (avg_pm25 / max(1.0, hourly_points[0].pm25)) * 100.0))
 
     return VentilationWindow(
-        startHour=best_start,
-        endHour=best_start + 3,
-        avgPm25=avg_pm25,
-        avgMixingHeight=avg_blh,
-        recommendationText=(
+        start_hour=best_start,
+        end_hour=best_start + 3,
+        avg_pm25=avg_pm25,
+        avg_mixing_height=avg_blh,
+        recommendation_text=(
             f"Safest cross-ventilation window is {best_start}:00 to {best_start + 3}:00. "
             f"Boundary mixing layer lifts to ~{int(avg_blh)}m, reducing ambient surface PM2.5 "
             f"by ~{reduction}% compared to nocturnal inversion trapping."

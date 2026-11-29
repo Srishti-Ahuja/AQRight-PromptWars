@@ -32,8 +32,6 @@ from app.models.schemas import (
     HouseholdTrigger,
     KitchenExhaust,
     NAQICategory,
-    OccupationType,
-    PeakOutdoorWindow,
     RecommendationPriority,
 )
 
@@ -43,6 +41,7 @@ client = TestClient(app)
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def delhi_telemetry() -> dict:
@@ -95,6 +94,7 @@ def _xai_payload(telemetry: dict, **household_overrides) -> dict:
 # /health
 # ===========================================================================
 
+
 class TestHealthEndpoint:
     def test_returns_200(self):
         res = client.get("/health")
@@ -117,6 +117,7 @@ class TestHealthEndpoint:
 # / (root)
 # ===========================================================================
 
+
 class TestRootEndpoint:
     def test_returns_200(self):
         assert client.get("/").status_code == 200
@@ -138,6 +139,7 @@ class TestRootEndpoint:
 # /api/v1/presets
 # ===========================================================================
 
+
 class TestPresetsEndpoint:
     def test_returns_200(self):
         assert client.get("/api/v1/presets").status_code == 200
@@ -158,7 +160,16 @@ class TestPresetsEndpoint:
 
     def test_all_presets_have_required_schema(self):
         data = client.get("/api/v1/presets").json()
-        required = {"id", "name", "locality", "city", "state", "latitude", "longitude", "monitoringAgency"}
+        required = {
+            "id",
+            "name",
+            "locality",
+            "city",
+            "state",
+            "latitude",
+            "longitude",
+            "monitoringAgency",
+        }
         for preset in data:
             assert required.issubset(preset.keys()), f"Missing keys in preset: {preset}"
 
@@ -178,15 +189,29 @@ class TestPresetsEndpoint:
 # /api/v1/telemetry
 # ===========================================================================
 
+
 class TestTelemetryEndpoint:
     REQUIRED_CURRENT_FIELDS = {
-        "pm25", "pm10", "no2", "co", "o3",
-        "boundaryLayerHeight", "windSpeed", "temperature",
-        "relativeHumidity", "isTrappedSurfaceSmog",
+        "pm25",
+        "pm10",
+        "no2",
+        "co",
+        "o3",
+        "boundaryLayerHeight",
+        "windSpeed",
+        "temperature",
+        "relativeHumidity",
+        "isTrappedSurfaceSmog",
     }
     REQUIRED_CPCB_FIELDS = {
-        "aqi", "category", "grapStage", "dominantPollutant",
-        "subIndices", "colorHex", "badgeBg", "badgeText",
+        "aqi",
+        "category",
+        "grapStage",
+        "dominantPollutant",
+        "subIndices",
+        "colorHex",
+        "badgeBg",
+        "badgeText",
     }
 
     def test_delhi_returns_200(self, delhi_telemetry):
@@ -251,12 +276,15 @@ class TestTelemetryEndpoint:
         assert delhi_telemetry["current"]["pm25"] != mumbai_telemetry["current"]["pm25"]
 
     # --- Extreme / edge cases ---
-    @pytest.mark.parametrize("lat,lon,label", [
-        (8.07, 77.55, "Kanyakumari (southernmost tip)"),
-        (35.67, 77.59, "Leh Ladakh (northernmost)"),
-        (28.0, 73.0, "Rajasthan desert"),
-        (22.5, 88.3, "Kolkata"),
-    ])
+    @pytest.mark.parametrize(
+        "lat,lon,label",
+        [
+            (8.07, 77.55, "Kanyakumari (southernmost tip)"),
+            (35.67, 77.59, "Leh Ladakh (northernmost)"),
+            (28.0, 73.0, "Rajasthan desert"),
+            (22.5, 88.3, "Kolkata"),
+        ],
+    )
     def test_various_indian_coordinates(self, lat, lon, label):
         res = client.get(f"/api/v1/telemetry?lat={lat}&lon={lon}")
         assert res.status_code == 200, f"Failed for {label}"
@@ -284,10 +312,10 @@ class TestTelemetryEndpoint:
         assert "Patna Central" in data["stationName"]
 
 
-
 # ===========================================================================
 # /api/v1/cities/search
 # ===========================================================================
+
 
 class TestCitiesSearchEndpoint:
     def test_delhi_search_returns_results(self):
@@ -335,6 +363,7 @@ class TestCitiesSearchEndpoint:
 # /api/v1/recommendations/xai
 # ===========================================================================
 
+
 class TestXAIRecommendationsEndpoint:
 
     # --- Core submission guard ---
@@ -347,9 +376,15 @@ class TestXAIRecommendationsEndpoint:
         assert data["totalActions"] > 0
 
     def test_unsubmitted_household_returns_zero(self, delhi_telemetry):
-        payload = _xai_payload(delhi_telemetry, isSubmitted=False, elevation=None,
-                               kitchenExhaust=None, airFiltration=None,
-                               triggers=[], members=[])
+        payload = _xai_payload(
+            delhi_telemetry,
+            isSubmitted=False,
+            elevation=None,
+            kitchenExhaust=None,
+            airFiltration=None,
+            triggers=[],
+            members=[],
+        )
         res = client.post("/api/v1/recommendations/xai", json=payload)
         assert res.status_code == 200
         data = res.json()
@@ -378,10 +413,19 @@ class TestXAIRecommendationsEndpoint:
         assert len(data["recommendations"]) > 0
         rec = data["recommendations"][0]
         required = {
-            "id", "targetId", "targetName", "priority", "category",
-            "title", "personalizedInstruction", "impactPill",
-            "decisionSummary", "confidenceScore",
-            "shapAttributions", "counterfactual", "scientificGrounding",
+            "id",
+            "targetId",
+            "targetName",
+            "priority",
+            "category",
+            "title",
+            "personalizedInstruction",
+            "impactPill",
+            "decisionSummary",
+            "confidenceScore",
+            "shapAttributions",
+            "counterfactual",
+            "scientificGrounding",
         }
         assert required.issubset(rec.keys())
 
@@ -423,12 +467,15 @@ class TestXAIRecommendationsEndpoint:
 
     # --- Trigger-specific recommendations ---
 
-    @pytest.mark.parametrize("trigger", [
-        HouseholdTrigger.TADKA.value,
-        HouseholdTrigger.AGARBATTI.value,
-        HouseholdTrigger.MOSQUITO_COILS.value,
-        HouseholdTrigger.DRY_JHADU.value,
-    ])
+    @pytest.mark.parametrize(
+        "trigger",
+        [
+            HouseholdTrigger.TADKA.value,
+            HouseholdTrigger.AGARBATTI.value,
+            HouseholdTrigger.MOSQUITO_COILS.value,
+            HouseholdTrigger.DRY_JHADU.value,
+        ],
+    )
     def test_each_trigger_produces_at_least_one_recommendation(self, delhi_telemetry, trigger):
         payload = _xai_payload(delhi_telemetry, triggers=[trigger])
         data = client.post("/api/v1/recommendations/xai", json=payload).json()
@@ -488,7 +535,9 @@ class TestXAIRecommendationsEndpoint:
         payload = _xai_payload(delhi_telemetry, members=[child])
         data = client.post("/api/v1/recommendations/xai", json=payload).json()
         categories = [r["category"] for r in data["recommendations"]]
-        assert "vulnerable_care" in categories, "No vulnerable_care recommendation for asthmatic child"
+        assert (
+            "vulnerable_care" in categories
+        ), "No vulnerable_care recommendation for asthmatic child"
 
     def test_two_wheeler_commuter_generates_commute_swap(self, delhi_telemetry):
         commuter = _make_member(
@@ -500,7 +549,9 @@ class TestXAIRecommendationsEndpoint:
         payload = _xai_payload(delhi_telemetry, members=[commuter])
         data = client.post("/api/v1/recommendations/xai", json=payload).json()
         categories = [r["category"] for r in data["recommendations"]]
-        assert "commute_swaps" in categories, "No commute_swaps recommendation for 2-wheeler commuter"
+        assert (
+            "commute_swaps" in categories
+        ), "No commute_swaps recommendation for 2-wheeler commuter"
 
     # --- Priority assertions ---
 
@@ -511,19 +562,39 @@ class TestXAIRecommendationsEndpoint:
         data = client.post("/api/v1/recommendations/xai", json=payload).json()
         priorities = [r["priority"] for r in data["recommendations"]]
         # At least one rec must be critical or high for a severe smog scenario
-        assert any(p in (RecommendationPriority.CRITICAL.value, RecommendationPriority.HIGH.value)
-                   for p in priorities)
+        assert any(
+            p in (RecommendationPriority.CRITICAL.value, RecommendationPriority.HIGH.value)
+            for p in priorities
+        )
 
     # --- Multi-member households ---
 
     def test_multi_member_household_accepted(self, delhi_telemetry):
         members = [
-            _make_member(id="m1", ageGroup="adult", occupation="two_wheeler_field", commuteMode="two_wheeler_auto"),
-            _make_member(id="m2", ageGroup="senior", sensitivity="asthma_bronchitis", occupation="retired", commuteMode="none"),
-            _make_member(id="m3", ageGroup="child", sensitivity="none", occupation="student", commuteMode="walk_bus"),
+            _make_member(
+                id="m1",
+                ageGroup="adult",
+                occupation="two_wheeler_field",
+                commuteMode="two_wheeler_auto",
+            ),
+            _make_member(
+                id="m2",
+                ageGroup="senior",
+                sensitivity="asthma_bronchitis",
+                occupation="retired",
+                commuteMode="none",
+            ),
+            _make_member(
+                id="m3",
+                ageGroup="child",
+                sensitivity="none",
+                occupation="student",
+                commuteMode="walk_bus",
+            ),
         ]
-        payload = _xai_payload(delhi_telemetry, members=members,
-                               triggers=["tadka", "agarbatti", "dry_jhadu"])
+        payload = _xai_payload(
+            delhi_telemetry, members=members, triggers=["tadka", "agarbatti", "dry_jhadu"]
+        )
         data = client.post("/api/v1/recommendations/xai", json=payload).json()
         assert data["totalActions"] > 2
 
@@ -586,7 +657,6 @@ class TestXAIRecommendationsEndpoint:
     # --- Mumbai comparison (coastal city, different pollution profile) ---
 
     def test_mumbai_household_accepted(self, mumbai_telemetry):
-        payload = _xai_payload(mumbai_telemetry,
-                               triggers=["agarbatti", "mosquito_coils"])
+        payload = _xai_payload(mumbai_telemetry, triggers=["agarbatti", "mosquito_coils"])
         data = client.post("/api/v1/recommendations/xai", json=payload).json()
         assert isinstance(data["totalActions"], int)

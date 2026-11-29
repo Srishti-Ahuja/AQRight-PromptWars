@@ -85,15 +85,14 @@ export const CommuteComparator: React.FC<CommuteComparatorProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Synchronize default source and destination whenever user selects or enters a new location in the top search bar
-  React.useEffect(() => {
-    if (currentStationName) {
-      setSource(currentStationName);
-      setDestination(getDefaultDestination(currentStationName));
-      setComparison(null);
-      setError(null);
-    }
-  }, [currentStationName]);
+  const [prevStation, setPrevStation] = useState<string>(currentStationName || '');
+  if (currentStationName && currentStationName !== prevStation) {
+    setPrevStation(currentStationName);
+    setSource(currentStationName);
+    setDestination(getDefaultDestination(currentStationName));
+    setComparison(null);
+    setError(null);
+  }
 
   const members: FamilyMember[] = household?.members || [];
 

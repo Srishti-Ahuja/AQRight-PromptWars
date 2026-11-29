@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
-
 
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
 
+
 class FloorElevation(str, Enum):
     """Building elevation brackets with distinct pollution aerodynamic profiles."""
+
     GROUND_1_2 = "ground_1_2"
     MID_3_7 = "mid_3_7"
     HIGH_8_PLUS = "high_8_plus"
@@ -20,6 +21,7 @@ class FloorElevation(str, Enum):
 
 class KitchenExhaust(str, Enum):
     """Kitchen ventilation infrastructure."""
+
     DUCTED_CHIMNEY = "ducted_chimney"
     EXHAUST_FAN = "exhaust_fan"
     OPEN_WINDOW_NONE = "open_window_none"
@@ -27,6 +29,7 @@ class KitchenExhaust(str, Enum):
 
 class AirFiltration(str, Enum):
     """Installed home active filtration type."""
+
     HEPA = "hepa"
     DIY_CORSI_ROSENTHAL = "diy_corsi_rosenthal"
     NONE = "none"
@@ -34,6 +37,7 @@ class AirFiltration(str, Enum):
 
 class HouseholdTrigger(str, Enum):
     """Common cultural and domestic aerosol emission triggers."""
+
     TADKA = "tadka"
     AGARBATTI = "agarbatti"
     MOSQUITO_COILS = "mosquito_coils"
@@ -42,6 +46,7 @@ class HouseholdTrigger(str, Enum):
 
 class AgeGroup(str, Enum):
     """Biological age cohort."""
+
     CHILD = "child"
     ADULT = "adult"
     SENIOR = "senior"
@@ -49,6 +54,7 @@ class AgeGroup(str, Enum):
 
 class HealthSensitivity(str, Enum):
     """Pre-existing cardiovascular and respiratory vulnerability conditions."""
+
     NONE = "none"
     ASTHMA_BRONCHITIS = "asthma_bronchitis"
     CARDIAC_HYPERTENSION = "cardiac_hypertension"
@@ -57,6 +63,7 @@ class HealthSensitivity(str, Enum):
 
 class OccupationType(str, Enum):
     """Daily routine and occupational exposure bracket."""
+
     STUDENT = "student"
     OFFICE_HYBRID = "office_hybrid"
     TWO_WHEELER_FIELD = "two_wheeler_field"
@@ -66,6 +73,7 @@ class OccupationType(str, Enum):
 
 class CommuteMode(str, Enum):
     """Primary transit mode with varied in-transit microenvironment filtration."""
+
     METRO_TRAIN = "metro_train"
     CLOSED_CAR = "closed_car"
     TWO_WHEELER_AUTO = "two_wheeler_auto"
@@ -75,6 +83,7 @@ class CommuteMode(str, Enum):
 
 class PeakOutdoorWindow(str, Enum):
     """Time-of-day window for maximum outdoor exposure."""
+
     MORNING_7_10 = "morning_7_10"
     MIDDAY_12_4 = "midday_12_4"
     EVENING_6_9 = "evening_6_9"
@@ -82,6 +91,7 @@ class PeakOutdoorWindow(str, Enum):
 
 class NAQICategory(str, Enum):
     """Official Indian National Air Quality Index (NAQI) categories."""
+
     GOOD = "Good"
     SATISFACTORY = "Satisfactory"
     MODERATE = "Moderate"
@@ -92,6 +102,7 @@ class NAQICategory(str, Enum):
 
 class GrapStage(str, Enum):
     """Commission for Air Quality Management (CAQM) GRAP Stages."""
+
     NONE = "None"
     STAGE_I = "Stage I (Poor)"
     STAGE_II = "Stage II (Very Poor)"
@@ -101,6 +112,7 @@ class GrapStage(str, Enum):
 
 class RecommendationPriority(str, Enum):
     """Action priority rating."""
+
     CRITICAL = "critical"
     HIGH = "high"
     PREVENTIVE = "preventive"
@@ -108,6 +120,7 @@ class RecommendationPriority(str, Enum):
 
 class RecommendationCategory(str, Enum):
     """Thematic domain of the intervention."""
+
     INDOOR_HACKS = "indoor_hacks"
     COMMUTE_SWAPS = "commute_swaps"
     ROUTINE_TIMING = "routine_timing"
@@ -118,8 +131,10 @@ class RecommendationCategory(str, Enum):
 # Family & Household Input Models
 # ---------------------------------------------------------------------------
 
+
 class FamilyMemberInput(BaseModel):
     """Anonymized profile of a single household member."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str = Field(..., min_length=1, max_length=64)
@@ -128,11 +143,14 @@ class FamilyMemberInput(BaseModel):
     sensitivity: HealthSensitivity = Field(default=HealthSensitivity.NONE)
     occupation: OccupationType = Field(default=OccupationType.OFFICE_HYBRID)
     commute_mode: CommuteMode = Field(default=CommuteMode.METRO_TRAIN, alias="commuteMode")
-    peak_window: PeakOutdoorWindow = Field(default=PeakOutdoorWindow.MORNING_7_10, alias="peakWindow")
+    peak_window: PeakOutdoorWindow = Field(
+        default=PeakOutdoorWindow.MORNING_7_10, alias="peakWindow"
+    )
 
 
 class HouseholdProfileInput(BaseModel):
     """Structural and cultural characteristics of the residence."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     elevation: Optional[FloorElevation] = None
@@ -147,8 +165,10 @@ class HouseholdProfileInput(BaseModel):
 # Telemetry Models
 # ---------------------------------------------------------------------------
 
+
 class SubIndices(BaseModel):
     """CPCB NAQI individual sub-indices."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     pm25: int
@@ -158,6 +178,7 @@ class SubIndices(BaseModel):
 
 class CPCBBreakdown(BaseModel):
     """Calculated Indian National Air Quality Index parameters."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     aqi: int
@@ -172,6 +193,7 @@ class CPCBBreakdown(BaseModel):
 
 class HourlyTelemetryPoint(BaseModel):
     """Hourly observation or forecast record."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     time: str
@@ -187,6 +209,7 @@ class HourlyTelemetryPoint(BaseModel):
 
 class CurrentTelemetry(BaseModel):
     """Real-time current meteorological and pollutant concentrations."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     pm25: float
@@ -203,6 +226,7 @@ class CurrentTelemetry(BaseModel):
 
 class VentilationWindow(BaseModel):
     """Safest daily window for cross-ventilating living quarters."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     start_hour: int = Field(alias="startHour")
@@ -214,6 +238,7 @@ class VentilationWindow(BaseModel):
 
 class TelemetryResponse(BaseModel):
     """Comprehensive telemetry envelope for a monitoring location."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     station_name: str = Field(alias="stationName")
@@ -233,8 +258,10 @@ class TelemetryResponse(BaseModel):
 # Explainable AI (XAI) Models
 # ---------------------------------------------------------------------------
 
+
 class FeatureAttribution(BaseModel):
     """SHAP-style quantitative feature attribution weight."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     feature_name: str = Field(alias="featureName")
@@ -245,6 +272,7 @@ class FeatureAttribution(BaseModel):
 
 class CounterfactualMetrics(BaseModel):
     """Side-by-side exposure model comparing status-quo against recommended intervention."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     baseline_inhaled_dose_ugd: float = Field(alias="baselineInhaledDoseUgd")
@@ -259,6 +287,7 @@ class CounterfactualMetrics(BaseModel):
 
 class ScientificGrounding(BaseModel):
     """Authoritative scientific and statutory citations supporting the advice."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     mechanism: str
@@ -269,6 +298,7 @@ class ScientificGrounding(BaseModel):
 
 class XAIRecommendation(BaseModel):
     """Fully explainable and personalized action recommendation."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str
@@ -288,6 +318,7 @@ class XAIRecommendation(BaseModel):
 
 class RecommendationRequest(BaseModel):
     """Payload to trigger explainable AI recommendations computation."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     telemetry: TelemetryResponse
@@ -296,6 +327,7 @@ class RecommendationRequest(BaseModel):
 
 class RecommendationResponse(BaseModel):
     """Envelope containing computed explainable AI recommendations."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     recommendations: List[XAIRecommendation]
@@ -306,6 +338,7 @@ class RecommendationResponse(BaseModel):
 
 class CityPresetResponse(BaseModel):
     """Metadata for an Indian ambient air monitoring station preset."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str
@@ -322,8 +355,10 @@ class CityPresetResponse(BaseModel):
 # Source Attribution Breakdown Models
 # ---------------------------------------------------------------------------
 
+
 class SourceDriverType(str, Enum):
     """Categorization of urban atmospheric pollution sources."""
+
     BIOMASS_INVERSION = "biomass_inversion"
     SURFACE_ROAD_DUST = "surface_road_dust"
     VEHICULAR_EXHAUST = "vehicular_exhaust"
@@ -332,6 +367,7 @@ class SourceDriverType(str, Enum):
 
 class SourceDriverMetric(BaseModel):
     """Individual atmospheric emission driver with quantitative attribution."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     driver_type: SourceDriverType = Field(alias="driverType")
@@ -345,6 +381,7 @@ class SourceDriverMetric(BaseModel):
 
 class MeteorologicalContext(BaseModel):
     """Atmospheric dispersion and mixing layer indicators."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     mixing_layer_m: float = Field(alias="mixingLayerM")
@@ -358,6 +395,7 @@ class MeteorologicalContext(BaseModel):
 
 class SourceAttributionReport(BaseModel):
     """Comprehensive diagnostic breakdown explaining why AQI is elevated."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     station_name: str = Field(alias="stationName")
@@ -374,8 +412,10 @@ class SourceAttributionReport(BaseModel):
 # Dynamic Clean-Route Commute Comparator Models
 # ---------------------------------------------------------------------------
 
+
 class CommuteTravelMode(str, Enum):
     """Travel transit mode for commute exposure simulation."""
+
     DRIVING = "driving"
     CYCLING = "cycling"
     WALKING = "walking"
@@ -383,6 +423,7 @@ class CommuteTravelMode(str, Enum):
 
 class RouteCompareRequest(BaseModel):
     """Validated user payload to trigger dynamic clean route comparison."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     source: str = Field(..., min_length=2, max_length=120)
@@ -394,6 +435,7 @@ class RouteCompareRequest(BaseModel):
 
 class RouteWaypoint(BaseModel):
     """Sampled geographic point along a road route with live ambient AQI."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     lat: float
@@ -408,6 +450,7 @@ class RouteWaypoint(BaseModel):
 
 class RouteOptionMetrics(BaseModel):
     """Aggregated navigational and environmental air quality metrics for a single route."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     route_id: str = Field(alias="routeId")
@@ -420,12 +463,13 @@ class RouteOptionMetrics(BaseModel):
     peak_pm25: float = Field(alias="peakPm25")
     mean_no2: float = Field(alias="meanNo2")
     estimated_dose_ug: float = Field(alias="estimatedDoseUg")
-    geometry_geojson: dict = Field(alias="geometryGeojson")
+    geometry_geojson: Dict[str, Any] = Field(alias="geometryGeojson")
     waypoints: List[RouteWaypoint]
 
 
 class RouteComparisonResponse(BaseModel):
     """Envelope comparing multiple routes with AQI differential and commuter exposure savings."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     source_resolved: str = Field(alias="sourceResolved")
@@ -438,4 +482,3 @@ class RouteComparisonResponse(BaseModel):
     inhaled_pm25_avoided_ug: float = Field(alias="inhaledPm25AvoidedUg")
     comparison_summary: str = Field(alias="comparisonSummary")
     commuter_target_name: Optional[str] = Field(default=None, alias="commuterTargetName")
-

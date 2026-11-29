@@ -23,10 +23,10 @@ from app.services.aqi_math import (
     get_naqi_category,
 )
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_hourly(pm25: float, blh: float, hour: int) -> HourlyTelemetryPoint:
     """Build a minimal HourlyTelemetryPoint for testing."""
@@ -53,17 +53,20 @@ def _make_full_diurnal(
     points = []
     for h in range(24):
         is_afternoon = 12 <= h <= 15
-        points.append(_make_hourly(
-            pm25=afternoon_pm if is_afternoon else morning_pm,
-            blh=afternoon_blh if is_afternoon else morning_blh,
-            hour=h,
-        ))
+        points.append(
+            _make_hourly(
+                pm25=afternoon_pm if is_afternoon else morning_pm,
+                blh=afternoon_blh if is_afternoon else morning_blh,
+                hour=h,
+            )
+        )
     return points
 
 
 # ===========================================================================
 # calculate_sub_index – PM2.5
 # ===========================================================================
+
 
 class TestCalculateSubIndexPM25:
     """CPCB linear sub-index interpolation for PM2.5 breakpoints."""
@@ -123,6 +126,7 @@ class TestCalculateSubIndexPM25:
 # calculate_sub_index – PM10 & NO2
 # ===========================================================================
 
+
 class TestCalculateSubIndexPM10:
     def test_zero(self):
         assert calculate_sub_index(0.0, PM10_BREAKPOINTS) == 0
@@ -165,27 +169,31 @@ class TestCalculateSubIndexNO2:
 # get_naqi_category
 # ===========================================================================
 
+
 class TestGetNAQICategory:
-    @pytest.mark.parametrize("aqi,expected_category", [
-        (0,   NAQICategory.GOOD),
-        (25,  NAQICategory.GOOD),
-        (50,  NAQICategory.GOOD),
-        (51,  NAQICategory.SATISFACTORY),
-        (75,  NAQICategory.SATISFACTORY),
-        (100, NAQICategory.SATISFACTORY),
-        (101, NAQICategory.MODERATE),
-        (150, NAQICategory.MODERATE),
-        (200, NAQICategory.MODERATE),
-        (201, NAQICategory.POOR),
-        (250, NAQICategory.POOR),
-        (300, NAQICategory.POOR),
-        (301, NAQICategory.VERY_POOR),
-        (350, NAQICategory.VERY_POOR),
-        (400, NAQICategory.VERY_POOR),
-        (401, NAQICategory.SEVERE),
-        (450, NAQICategory.SEVERE),
-        (500, NAQICategory.SEVERE),
-    ])
+    @pytest.mark.parametrize(
+        "aqi,expected_category",
+        [
+            (0, NAQICategory.GOOD),
+            (25, NAQICategory.GOOD),
+            (50, NAQICategory.GOOD),
+            (51, NAQICategory.SATISFACTORY),
+            (75, NAQICategory.SATISFACTORY),
+            (100, NAQICategory.SATISFACTORY),
+            (101, NAQICategory.MODERATE),
+            (150, NAQICategory.MODERATE),
+            (200, NAQICategory.MODERATE),
+            (201, NAQICategory.POOR),
+            (250, NAQICategory.POOR),
+            (300, NAQICategory.POOR),
+            (301, NAQICategory.VERY_POOR),
+            (350, NAQICategory.VERY_POOR),
+            (400, NAQICategory.VERY_POOR),
+            (401, NAQICategory.SEVERE),
+            (450, NAQICategory.SEVERE),
+            (500, NAQICategory.SEVERE),
+        ],
+    )
     def test_category_boundary(self, aqi: int, expected_category: NAQICategory):
         category, _, _, _ = get_naqi_category(aqi)
         assert category == expected_category
@@ -212,22 +220,26 @@ class TestGetNAQICategory:
 # get_grap_stage
 # ===========================================================================
 
+
 class TestGetGRAPStage:
-    @pytest.mark.parametrize("aqi,expected_stage", [
-        (0,   GrapStage.NONE),
-        (100, GrapStage.NONE),
-        (200, GrapStage.NONE),
-        (201, GrapStage.STAGE_I),
-        (250, GrapStage.STAGE_I),
-        (300, GrapStage.STAGE_I),
-        (301, GrapStage.STAGE_II),
-        (350, GrapStage.STAGE_II),
-        (400, GrapStage.STAGE_II),
-        (401, GrapStage.STAGE_III),
-        (450, GrapStage.STAGE_III),
-        (451, GrapStage.STAGE_IV),
-        (500, GrapStage.STAGE_IV),
-    ])
+    @pytest.mark.parametrize(
+        "aqi,expected_stage",
+        [
+            (0, GrapStage.NONE),
+            (100, GrapStage.NONE),
+            (200, GrapStage.NONE),
+            (201, GrapStage.STAGE_I),
+            (250, GrapStage.STAGE_I),
+            (300, GrapStage.STAGE_I),
+            (301, GrapStage.STAGE_II),
+            (350, GrapStage.STAGE_II),
+            (400, GrapStage.STAGE_II),
+            (401, GrapStage.STAGE_III),
+            (450, GrapStage.STAGE_III),
+            (451, GrapStage.STAGE_IV),
+            (500, GrapStage.STAGE_IV),
+        ],
+    )
     def test_grap_boundaries(self, aqi: int, expected_stage: GrapStage):
         assert get_grap_stage(aqi) == expected_stage
 
@@ -244,6 +256,7 @@ class TestGetGRAPStage:
 # ===========================================================================
 # calculate_cpcb_breakdown
 # ===========================================================================
+
 
 class TestCalculateCPCBBreakdown:
     def test_pm25_dominant_when_highest(self):
@@ -264,7 +277,9 @@ class TestCalculateCPCBBreakdown:
 
     def test_overall_aqi_is_maximum_sub_index(self):
         result = calculate_cpcb_breakdown(pm25=100.0, pm10=200.0, no2=50.0)
-        assert result.aqi == max(result.sub_indices.pm25, result.sub_indices.pm10, result.sub_indices.no2)
+        assert result.aqi == max(
+            result.sub_indices.pm25, result.sub_indices.pm10, result.sub_indices.no2
+        )
 
     def test_all_zero_returns_good(self):
         result = calculate_cpcb_breakdown(pm25=0.0, pm10=0.0, no2=0.0)
@@ -299,6 +314,7 @@ class TestCalculateCPCBBreakdown:
 # ===========================================================================
 # calculate_berkeley_cigarettes
 # ===========================================================================
+
 
 class TestCalculateBerkeleyCigarettes:
     """Berkeley Earth: 22 µg/m³ × 24h × 1.0 multiplier = 1.0 cigarette."""
@@ -338,11 +354,14 @@ class TestCalculateBerkeleyCigarettes:
         result = calculate_berkeley_cigarettes(265.0, 24.0, 1.0)
         assert result >= 8.0
 
-    @pytest.mark.parametrize("pm25,hours,multiplier,expected_min,expected_max", [
-        (44.0, 24.0, 1.0, 1.9, 2.1),   # 2 cigs
-        (66.0, 24.0, 1.0, 2.9, 3.1),   # 3 cigs
-        (110.0, 24.0, 1.0, 4.9, 5.1),  # 5 cigs
-    ])
+    @pytest.mark.parametrize(
+        "pm25,hours,multiplier,expected_min,expected_max",
+        [
+            (44.0, 24.0, 1.0, 1.9, 2.1),  # 2 cigs
+            (66.0, 24.0, 1.0, 2.9, 3.1),  # 3 cigs
+            (110.0, 24.0, 1.0, 4.9, 5.1),  # 5 cigs
+        ],
+    )
     def test_linear_scaling(self, pm25, hours, multiplier, expected_min, expected_max):
         result = calculate_berkeley_cigarettes(pm25, hours, multiplier)
         assert expected_min <= result <= expected_max
@@ -351,6 +370,7 @@ class TestCalculateBerkeleyCigarettes:
 # ===========================================================================
 # calculate_inhalation_dose
 # ===========================================================================
+
 
 class TestCalculateInhalationDose:
     def test_baseline_no_filter(self):
@@ -405,6 +425,7 @@ class TestCalculateInhalationDose:
 # ===========================================================================
 # find_optimal_ventilation_window
 # ===========================================================================
+
 
 class TestFindOptimalVentilationWindow:
     def test_identifies_afternoon_window_in_diurnal_cycle(self):

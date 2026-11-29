@@ -6,7 +6,7 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
+class Settings(BaseSettings):  # type: ignore[misc]
     """Configuration settings for AQRight FastAPI service.
 
     Attributes:
@@ -51,7 +51,6 @@ class Settings(BaseSettings):
     open_meteo_geocoding_url: str = "https://geocoding-api.open-meteo.com/v1/search"
     osrm_router_url: str = "https://router.project-osrm.org/route/v1"
     nominatim_url: str = "https://nominatim.openstreetmap.org/search"
-
 
 
 settings = Settings()

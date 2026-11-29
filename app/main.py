@@ -7,7 +7,7 @@ from typing import AsyncGenerator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -17,10 +17,10 @@ from app.core.http import close_http_client
 from app.core.rate_limit import RateLimitMiddleware
 
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):  # type: ignore[misc]
     """Applies strict HTTP security headers to protect against framing, sniffing, and XSS."""
 
-    async def dispatch(self, request: Request, call_next) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response: Response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -45,73 +45,78 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await close_http_client()
 
 
-app = FastAPI(
-    title=settings.app_name,
-    version="1.0.0",
-    description=(
-        "Hyper-Personalized Explainable AI (XAI) Smog & Urban Air Quality Assistant for Indian Households. "
-        "Calculates official CPCB NAQI sub-indices, CAQM GRAP stages, atmospheric boundary-layer inversion trapping, "
-        "and Berkeley Earth cigarette-equivalent inhalation metrics."
-    ),
-    lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
-)
-
-# Apply Rate Limiting Middleware
-app.add_middleware(RateLimitMiddleware)
-
-# Apply Security Headers Middleware
-app.add_middleware(SecurityHeadersMiddleware)
-
-# Cross-Origin Resource Sharing (CORS) Configuration
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins if not settings.debug else ["*"],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
-)
-
-# Mount API Router
-app.include_router(api_router, prefix=settings.api_prefix)
-
-
-@app.get("/health", tags=["System"])
-async def health_check() -> JSONResponse:
-    """Performs liveness and health verification check."""
-    return JSONResponse(
-        status_code=200,
-        content={
-            "status": "healthy",
-            "service": settings.app_name,
-            "version": "1.0.0",
-        },
+def create_app() -> FastAPI:
+    """Creates and configures the FastAPI application instance."""
+    app_instance = FastAPI(
+        title=settings.app_name,
+        version="1.0.0",
+        description=(
+            "Hyper-Personalized Explainable AI (XAI) Smog & Urban Air Quality Assistant for Indian Households. "
+            "Calculates official CPCB NAQI sub-indices, CAQM GRAP stages, atmospheric boundary-layer inversion trapping, "
+            "and Berkeley Earth cigarette-equivalent inhalation metrics."
+        ),
+        lifespan=lifespan,
+        docs_url="/docs",
+        redoc_url="/redoc",
     )
 
+    # Apply Rate Limiting Middleware
+    app_instance.add_middleware(RateLimitMiddleware)
 
-@app.get("/", tags=["System"])
-async def root() -> JSONResponse:
-    """Root endpoint detailing API documentation and status."""
-    return JSONResponse(
-        status_code=200,
-        content={
-            "service": settings.app_name,
-            "version": "1.0.0",
-            "documentation": "/docs",
-            "endpoints": {
-                "telemetry": f"{settings.api_prefix}/telemetry",
-                "presets": f"{settings.api_prefix}/presets",
-                "search": f"{settings.api_prefix}/cities/search",
-                "xai_recommendations": f"{settings.api_prefix}/recommendations/xai",
-                "source_attribution": f"{settings.api_prefix}/telemetry/attribution",
-                "commute_compare": f"{settings.api_prefix}/commute/compare",
+    # Apply Security Headers Middleware
+    app_instance.add_middleware(SecurityHeadersMiddleware)
+
+    # Cross-Origin Resource Sharing (CORS) Configuration
+    app_instance.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins if not settings.debug else ["*"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    # Mount API Router
+    app_instance.include_router(api_router, prefix=settings.api_prefix)
+
+    @app_instance.get("/health", tags=["System"])  # type: ignore[misc]
+    async def health_check() -> JSONResponse:
+        """Performs liveness and health verification check."""
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "healthy",
+                "service": settings.app_name,
+                "version": "1.0.0",
             },
-        },
-    )
+        )
 
+    @app_instance.get("/", tags=["System"])  # type: ignore[misc]
+    async def root() -> JSONResponse:
+        """Root endpoint detailing API documentation and status."""
+        return JSONResponse(
+            status_code=200,
+            content={
+                "service": settings.app_name,
+                "version": "1.0.0",
+                "documentation": "/docs",
+                "endpoints": {
+                    "telemetry": f"{settings.api_prefix}/telemetry",
+                    "presets": f"{settings.api_prefix}/presets",
+                    "search": f"{settings.api_prefix}/cities/search",
+                    "xai_recommendations": f"{settings.api_prefix}/recommendations/xai",
+                    "source_attribution": f"{settings.api_prefix}/telemetry/attribution",
+                    "commute_compare": f"{settings.api_prefix}/commute/compare",
+                },
+            },
+        )
+
+    return app_instance
+
+
+app: FastAPI = create_app()
 
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)

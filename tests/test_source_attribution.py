@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
 from app.models.schemas import (
     CPCBBreakdown,
     CurrentTelemetry,
@@ -91,7 +90,9 @@ def test_biomass_inversion_identified_when_fine_fraction_and_inversion_high():
     report = compute_source_attribution(tel)
     assert report.dominant_driver == SourceDriverType.BIOMASS_INVERSION
     assert report.meteorology.is_inversion_trapped is True
-    biomass_metric = next(d for d in report.drivers if d.driver_type == SourceDriverType.BIOMASS_INVERSION)
+    biomass_metric = next(
+        d for d in report.drivers if d.driver_type == SourceDriverType.BIOMASS_INVERSION
+    )
     assert biomass_metric.contribution_percent >= 35.0
 
 
@@ -100,7 +101,9 @@ def test_surface_road_dust_identified_when_coarse_fraction_elevated():
     tel = _make_telemetry(pm25=60.0, pm10=450.0, blh=800.0, wind=16.0, is_trapped=False)
     report = compute_source_attribution(tel)
     assert report.dominant_driver == SourceDriverType.SURFACE_ROAD_DUST
-    dust_metric = next(d for d in report.drivers if d.driver_type == SourceDriverType.SURFACE_ROAD_DUST)
+    dust_metric = next(
+        d for d in report.drivers if d.driver_type == SourceDriverType.SURFACE_ROAD_DUST
+    )
     assert dust_metric.contribution_percent >= 40.0
 
 
@@ -109,16 +112,22 @@ def test_vehicular_exhaust_identified_when_no2_and_co_spike():
     tel = _make_telemetry(pm25=50.0, pm10=80.0, no2=145.0, co=4.5, blh=650.0, is_trapped=False)
     report = compute_source_attribution(tel)
     assert report.dominant_driver == SourceDriverType.VEHICULAR_EXHAUST
-    traffic_metric = next(d for d in report.drivers if d.driver_type == SourceDriverType.VEHICULAR_EXHAUST)
+    traffic_metric = next(
+        d for d in report.drivers if d.driver_type == SourceDriverType.VEHICULAR_EXHAUST
+    )
     assert traffic_metric.contribution_percent >= 40.0
 
 
 def test_photochemical_smog_identified_when_ozone_spikes():
     """High Ozone during daytime should diagnose photochemical smog."""
-    tel = _make_telemetry(pm25=30.0, pm10=50.0, no2=20.0, co=0.4, o3=160.0, blh=1200.0, is_trapped=False)
+    tel = _make_telemetry(
+        pm25=30.0, pm10=50.0, no2=20.0, co=0.4, o3=160.0, blh=1200.0, is_trapped=False
+    )
     report = compute_source_attribution(tel)
     assert report.dominant_driver == SourceDriverType.PHOTOCHEMICAL_SMOG
-    photo_metric = next(d for d in report.drivers if d.driver_type == SourceDriverType.PHOTOCHEMICAL_SMOG)
+    photo_metric = next(
+        d for d in report.drivers if d.driver_type == SourceDriverType.PHOTOCHEMICAL_SMOG
+    )
     assert photo_metric.contribution_percent >= 35.0
 
 

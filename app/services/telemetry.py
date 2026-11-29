@@ -7,7 +7,7 @@ import time
 import urllib.parse
 from datetime import datetime
 from typing import Dict, List, Optional
-import httpx
+
 
 from app.core.config import settings
 from app.core.http import get_http_client
@@ -20,7 +20,6 @@ from app.models.schemas import (
 )
 from app.services.aqi_math import calculate_cpcb_breakdown, find_optimal_ventilation_window
 
-
 # Curated CPCB continuous air quality monitoring stations in key Indian metros
 INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
     CityPresetResponse(
@@ -31,7 +30,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Delhi (NCT)",
         latitude=28.6469,
         longitude=77.3160,
-        monitoringAgency="DPCC / CPCB Hub 01",
+        monitoring_agency="DPCC / CPCB Hub 01",
     ),
     CityPresetResponse(
         id="dwarka-sec8-delhi",
@@ -41,7 +40,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Delhi (NCT)",
         latitude=28.5700,
         longitude=77.0700,
-        monitoringAgency="DPCC / CPCB Hub 04",
+        monitoring_agency="DPCC / CPCB Hub 04",
     ),
     CityPresetResponse(
         id="gurugram-sec51",
@@ -51,7 +50,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Haryana",
         latitude=28.4284,
         longitude=77.0716,
-        monitoringAgency="HSPCB Hub 02",
+        monitoring_agency="HSPCB Hub 02",
     ),
     CityPresetResponse(
         id="noida-sec62",
@@ -61,7 +60,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Uttar Pradesh",
         latitude=28.6270,
         longitude=77.3639,
-        monitoringAgency="UPPCB Hub 05",
+        monitoring_agency="UPPCB Hub 05",
     ),
     CityPresetResponse(
         id="bkc-mumbai",
@@ -71,7 +70,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Maharashtra",
         latitude=19.0660,
         longitude=72.8680,
-        monitoringAgency="MPCB Hub 01",
+        monitoring_agency="MPCB Hub 01",
     ),
     CityPresetResponse(
         id="indiranagar-bengaluru",
@@ -81,7 +80,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Karnataka",
         latitude=12.9784,
         longitude=77.6408,
-        monitoringAgency="KSPCB Hub 03",
+        monitoring_agency="KSPCB Hub 03",
     ),
     CityPresetResponse(
         id="ballygunge-kolkata",
@@ -91,7 +90,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="West Bengal",
         latitude=22.5280,
         longitude=88.3650,
-        monitoringAgency="WBPCB Hub 02",
+        monitoring_agency="WBPCB Hub 02",
     ),
     CityPresetResponse(
         id="gomti-nagar-lucknow",
@@ -101,7 +100,7 @@ INDIAN_STATION_PRESETS: List[CityPresetResponse] = [
         state="Uttar Pradesh",
         latitude=26.8500,
         longitude=80.9900,
-        monitoringAgency="UPPCB Hub 08",
+        monitoring_agency="UPPCB Hub 08",
     ),
 ]
 
@@ -168,9 +167,10 @@ async def get_telemetry_data(
         client = get_http_client()
         aq_resp, weather_resp = await client.get(aq_url), await client.get(weather_url)
 
-
         if aq_resp.status_code != 200 or weather_resp.status_code != 200:
-            raise RuntimeError(f"Open-Meteo upstream error: {aq_resp.status_code}/{weather_resp.status_code}")
+            raise RuntimeError(
+                f"Open-Meteo upstream error: {aq_resp.status_code}/{weather_resp.status_code}"
+            )
 
         aq_json = aq_resp.json()
         weather_json = weather_resp.json()
@@ -178,11 +178,15 @@ async def get_telemetry_data(
         current_pm25 = float(aq_json.get("current", {}).get("pm2_5") or 185.0)
         current_pm10 = float(aq_json.get("current", {}).get("pm10") or 280.0)
         current_no2 = float(aq_json.get("current", {}).get("nitrogen_dioxide") or 65.0)
-        current_co = round(float(aq_json.get("current", {}).get("carbon_monoxide") or 1200.0) / 1000.0, 2)
+        current_co = round(
+            float(aq_json.get("current", {}).get("carbon_monoxide") or 1200.0) / 1000.0, 2
+        )
         current_o3 = float(aq_json.get("current", {}).get("ozone") or 42.0)
 
         current_temp = float(weather_json.get("current", {}).get("temperature_2m") or 22.0)
-        current_humidity = float(weather_json.get("current", {}).get("relative_humidity_2m") or 60.0)
+        current_humidity = float(
+            weather_json.get("current", {}).get("relative_humidity_2m") or 60.0
+        )
         current_wind = float(weather_json.get("current", {}).get("wind_speed_10m") or 6.5)
 
         hourly_points: List[HourlyTelemetryPoint] = []
@@ -197,13 +201,28 @@ async def get_telemetry_data(
             except (IndexError, ValueError):
                 hour_val = i % 24
 
-            h_pm25 = float(aq_json.get("hourly", {}).get("pm2_5", [current_pm25])[i] or current_pm25)
+            h_pm25 = float(
+                aq_json.get("hourly", {}).get("pm2_5", [current_pm25])[i] or current_pm25
+            )
             h_pm10 = float(aq_json.get("hourly", {}).get("pm10", [current_pm10])[i] or current_pm10)
-            h_no2 = float(aq_json.get("hourly", {}).get("nitrogen_dioxide", [current_no2])[i] or current_no2)
-            h_blh = float(weather_json.get("hourly", {}).get("boundary_layer_height", [380.0])[i] or 380.0)
-            h_wind = float(weather_json.get("hourly", {}).get("wind_speed_10m", [current_wind])[i] or current_wind)
-            h_temp = float(weather_json.get("hourly", {}).get("temperature_2m", [current_temp])[i] or current_temp)
-            h_rh = float(weather_json.get("hourly", {}).get("relative_humidity_2m", [current_humidity])[i] or current_humidity)
+            h_no2 = float(
+                aq_json.get("hourly", {}).get("nitrogen_dioxide", [current_no2])[i] or current_no2
+            )
+            h_blh = float(
+                weather_json.get("hourly", {}).get("boundary_layer_height", [380.0])[i] or 380.0
+            )
+            h_wind = float(
+                weather_json.get("hourly", {}).get("wind_speed_10m", [current_wind])[i]
+                or current_wind
+            )
+            h_temp = float(
+                weather_json.get("hourly", {}).get("temperature_2m", [current_temp])[i]
+                or current_temp
+            )
+            h_rh = float(
+                weather_json.get("hourly", {}).get("relative_humidity_2m", [current_humidity])[i]
+                or current_humidity
+            )
 
             hourly_points.append(
                 HourlyTelemetryPoint(
@@ -212,10 +231,10 @@ async def get_telemetry_data(
                     pm25=round(h_pm25, 1),
                     pm10=round(h_pm10, 1),
                     no2=round(h_no2, 1),
-                    boundaryLayerHeight=round(h_blh, 1),
-                    windSpeed=round(h_wind, 1),
+                    boundary_layer_height=round(h_blh, 1),
+                    wind_speed=round(h_wind, 1),
                     temperature=round(h_temp, 1),
-                    relativeHumidity=round(h_rh, 1),
+                    relative_humidity=round(h_rh, 1),
                 )
             )
 
@@ -230,28 +249,28 @@ async def get_telemetry_data(
 
         station_label = name or f"{city or 'CPCB Station'}, {state or 'India'}"
         response = TelemetryResponse(
-            stationName=station_label,
+            station_name=station_label,
             locality=locality or "Continuous Ambient Monitoring Station",
             city=city or "Delhi",
             state=state or "Delhi (NCT)",
             latitude=lat,
             longitude=lon,
-            lastUpdated=datetime.now().strftime("%I:%M %p"),
+            last_updated=datetime.now().strftime("%I:%M %p"),
             current=CurrentTelemetry(
                 pm25=round(current_pm25, 1),
                 pm10=round(current_pm10, 1),
                 no2=round(current_no2, 1),
                 co=current_co,
                 o3=round(current_o3, 1),
-                boundaryLayerHeight=round(current_blh, 1),
-                windSpeed=round(current_wind, 1),
+                boundary_layer_height=round(current_blh, 1),
+                wind_speed=round(current_wind, 1),
                 temperature=round(current_temp, 1),
-                relativeHumidity=round(current_humidity, 1),
-                isTrappedSurfaceSmog=current_blh < 450.0,
+                relative_humidity=round(current_humidity, 1),
+                is_trapped_surface_smog=current_blh < 450.0,
             ),
             hourly=hourly_points,
             cpcb=cpcb,
-            bestVentilationWindow=ventilation_window,
+            best_ventilation_window=ventilation_window,
         )
 
         _telemetry_cache[cache_key] = TelemetryCacheEntry(response, time.time())
@@ -307,10 +326,10 @@ def _generate_realistic_fallback(
                 pm25=round(base_pm25 * mult, 1),
                 pm10=round(base_pm10 * mult, 1),
                 no2=round(base_no2 * (1.35 if 8 <= h <= 11 else 1.0), 1),
-                boundaryLayerHeight=round(blh, 1),
-                windSpeed=9.0 if 11 <= h <= 16 else 4.5,
+                boundary_layer_height=round(blh, 1),
+                wind_speed=9.0 if 11 <= h <= 16 else 4.5,
                 temperature=24.0 if 12 <= h <= 15 else 14.0,
-                relativeHumidity=85.0 if 0 <= h <= 8 else 45.0,
+                relative_humidity=85.0 if 0 <= h <= 8 else 45.0,
             )
         )
 
@@ -319,39 +338,46 @@ def _generate_realistic_fallback(
     vent_win = find_optimal_ventilation_window(hourly_points)
 
     matched_preset = next(
-        (p for p in INDIAN_STATION_PRESETS if abs(p.latitude - lat) < 0.1 and abs(p.longitude - lon) < 0.1),
+        (
+            p
+            for p in INDIAN_STATION_PRESETS
+            if abs(p.latitude - lat) < 0.1 and abs(p.longitude - lon) < 0.1
+        ),
         None,
     )
 
-    station_label = name or (matched_preset.name if matched_preset else f"{city or 'Anand Vihar, Delhi'}")
-    station_loc = locality or (matched_preset.locality if matched_preset else "Continuous Ambient Air Station (CPCB)")
+    station_label = name or (
+        matched_preset.name if matched_preset else f"{city or 'Anand Vihar, Delhi'}"
+    )
+    station_loc = locality or (
+        matched_preset.locality if matched_preset else "Continuous Ambient Air Station (CPCB)"
+    )
     station_city = city or (matched_preset.city if matched_preset else "Delhi")
     station_state = state or (matched_preset.state if matched_preset else "Delhi (NCT)")
 
     return TelemetryResponse(
-        stationName=station_label,
+        station_name=station_label,
         locality=station_loc,
         city=station_city,
         state=station_state,
         latitude=lat,
         longitude=lon,
-        lastUpdated=datetime.now().strftime("%I:%M %p"),
+        last_updated=datetime.now().strftime("%I:%M %p"),
         current=CurrentTelemetry(
             pm25=curr_point.pm25,
             pm10=curr_point.pm10,
             no2=curr_point.no2,
             co=1.8,
             o3=42.0,
-            boundaryLayerHeight=curr_point.boundary_layer_height,
-            windSpeed=curr_point.wind_speed,
+            boundary_layer_height=curr_point.boundary_layer_height,
+            wind_speed=curr_point.wind_speed,
             temperature=curr_point.temperature,
-            relativeHumidity=curr_point.relative_humidity,
-            isTrappedSurfaceSmog=curr_point.boundary_layer_height < 450.0,
+            relative_humidity=curr_point.relative_humidity,
+            is_trapped_surface_smog=curr_point.boundary_layer_height < 450.0,
         ),
-
         hourly=hourly_points,
         cpcb=cpcb,
-        bestVentilationWindow=vent_win,
+        best_ventilation_window=vent_win,
     )
 
 
@@ -362,8 +388,12 @@ async def search_indian_cities(query: str) -> List[CityPresetResponse]:
 
     q_lower = query.strip().lower()
     preset_matches = [
-        p for p in INDIAN_STATION_PRESETS
-        if q_lower in p.name.lower() or q_lower in p.city.lower() or q_lower in p.locality.lower() or q_lower in p.state.lower()
+        p
+        for p in INDIAN_STATION_PRESETS
+        if q_lower in p.name.lower()
+        or q_lower in p.city.lower()
+        or q_lower in p.locality.lower()
+        or q_lower in p.state.lower()
     ]
 
     # Sanitize search query against control characters and injection
@@ -377,7 +407,6 @@ async def search_indian_cities(query: str) -> List[CityPresetResponse]:
         client = get_http_client()
         resp = await client.get(url)
 
-
         if resp.status_code == 200:
             results = resp.json().get("results", [])
             remote_matches = [
@@ -389,14 +418,17 @@ async def search_indian_cities(query: str) -> List[CityPresetResponse]:
                     state=r.get("admin1", "India"),
                     latitude=float(r.get("latitude")),
                     longitude=float(r.get("longitude")),
-                    monitoringAgency="Open-Meteo Ground Mesh",
+                    monitoring_agency="Open-Meteo Ground Mesh",
                 )
                 for r in results
             ]
 
             combined = list(preset_matches)
             for rm in remote_matches:
-                if not any(abs(c.latitude - rm.latitude) < 0.05 and abs(c.longitude - rm.longitude) < 0.05 for c in combined):
+                if not any(
+                    abs(c.latitude - rm.latitude) < 0.05 and abs(c.longitude - rm.longitude) < 0.05
+                    for c in combined
+                ):
                     combined.append(rm)
             return combined[:8]
     except Exception:

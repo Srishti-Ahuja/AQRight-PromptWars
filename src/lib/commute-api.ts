@@ -376,5 +376,6 @@ async function executeClientSideCommuteComparison(
     inhaledPm25AvoidedUg,
     comparisonSummary,
     commuterTargetName: targetName,
+    inhaledDose: routeOptions.map((opt, idx) => ({ routeIndex: idx, inhaledDose: opt.estimatedDoseUg })),
   };
 }

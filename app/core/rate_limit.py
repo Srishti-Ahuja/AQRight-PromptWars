@@ -5,9 +5,10 @@ from __future__ import annotations
 import time
 from collections import defaultdict
 from typing import Dict, List, Tuple
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp
 
 
 class InMemoryRateLimiter:
@@ -18,7 +19,9 @@ class InMemoryRateLimiter:
         custom_route_limits: Custom limits for sensitive endpoints (e.g. commute compare).
     """
 
-    def __init__(self, default_limit: int = 120, custom_route_limits: Dict[str, int] | None = None) -> None:
+    def __init__(
+        self, default_limit: int = 120, custom_route_limits: Dict[str, int] | None = None
+    ) -> None:
         self.default_limit = default_limit
         self.custom_route_limits = custom_route_limits or {
             "/api/v1/commute/compare": 30,
@@ -59,14 +62,14 @@ class InMemoryRateLimiter:
         return True, 0
 
 
-class RateLimitMiddleware(BaseHTTPMiddleware):
+class RateLimitMiddleware(BaseHTTPMiddleware):  # type: ignore[misc]
     """Starlette middleware intercepting requests to enforce rate limits per client IP."""
 
-    def __init__(self, app, limiter: InMemoryRateLimiter | None = None) -> None:
+    def __init__(self, app: ASGIApp, limiter: InMemoryRateLimiter | None = None) -> None:
         super().__init__(app)
         self.limiter = limiter or InMemoryRateLimiter()
 
-    async def dispatch(self, request: Request, call_next) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         # Exempt test runner and internal health endpoints
         if request.url.path in ("/health", "/", "/docs", "/redoc", "/openapi.json"):
             return await call_next(request)

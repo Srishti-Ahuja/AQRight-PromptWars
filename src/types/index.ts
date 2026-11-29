@@ -278,6 +278,5 @@ export interface RouteComparisonResponse {
   inhaledPm25AvoidedUg: number;
   comparisonSummary: string;
   commuterTargetName?: string;
+  inhaledDose: { routeIndex: number; inhaledDose: number }[];
 }
-
-

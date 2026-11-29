@@ -15,22 +15,22 @@ from __future__ import annotations
 import asyncio
 import re
 import urllib.parse
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.core.config import settings
 from app.core.http import get_http_client
 from app.models.schemas import (
     CommuteMode,
     CommuteTravelMode,
-    FamilyMemberInput,
-    HouseholdProfileInput,
     RouteCompareRequest,
     RouteComparisonResponse,
     RouteOptionMetrics,
     RouteWaypoint,
 )
-from app.services.aqi_math import calculate_cpcb_breakdown, calculate_inhalation_dose, get_naqi_category
-
+from app.services.aqi_math import (
+    calculate_cpcb_breakdown,
+    calculate_inhalation_dose,
+)
 
 # ---------------------------------------------------------------------------
 # In-memory Geocoding & Route Cache
@@ -116,10 +116,14 @@ async def geocode_location(query: str) -> Tuple[float, float, str]:
             _geocoding_cache[cache_key] = v
             return v
 
-    raise ValueError(f"Could not resolve geographic location for: '{query}'. Please specify an Indian city or landmark.")
+    raise ValueError(
+        f"Could not resolve geographic location for: '{query}'. Please specify an Indian city or landmark."
+    )
 
 
-def _sample_waypoints(coordinates: List[List[float]], count: int = 5) -> List[Tuple[float, float, int]]:
+def _sample_waypoints(
+    coordinates: List[List[float]], count: int = 5
+) -> List[Tuple[float, float, int]]:
     """Samples evenly-spaced geographic waypoints from a GeoJSON polyline coordinate array [[lon, lat], ...]."""
     if not coordinates:
         return []
@@ -152,7 +156,13 @@ async def _fetch_waypoint_aqi(lat: float, lon: float) -> Tuple[float, float, flo
             pm10 = float(curr.get("pm10") or 220.0)
             no2 = float(curr.get("nitrogen_dioxide") or 55.0)
             cpcb = calculate_cpcb_breakdown(pm25, pm10, no2)
-            res = (round(pm25, 1), round(pm10, 1), round(no2, 1), cpcb.aqi, cpcb.category.value if hasattr(cpcb.category, "value") else str(cpcb.category))
+            res = (
+                round(pm25, 1),
+                round(pm10, 1),
+                round(no2, 1),
+                cpcb.aqi,
+                cpcb.category.value if hasattr(cpcb.category, "value") else str(cpcb.category),
+            )
             _waypoint_aqi_cache[cache_key] = res
             return res
     except Exception:
@@ -164,14 +174,20 @@ async def _fetch_waypoint_aqi(lat: float, lon: float) -> Tuple[float, float, flo
     pm10 = 260.0 if is_north else 115.0
     no2 = 52.0 if is_north else 35.0
     cpcb = calculate_cpcb_breakdown(pm25, pm10, no2)
-    res = (pm25, pm10, no2, cpcb.aqi, cpcb.category.value if hasattr(cpcb.category, "value") else str(cpcb.category))
+    res = (
+        pm25,
+        pm10,
+        no2,
+        cpcb.aqi,
+        cpcb.category.value if hasattr(cpcb.category, "value") else str(cpcb.category),
+    )
     _waypoint_aqi_cache[cache_key] = res
     return res
 
 
 def _get_synthetic_fallback_routes(
     lat1: float, lon1: float, lat2: float, lon2: float
-) -> List[dict]:
+) -> List[Dict[str, Any]]:
     """Generates two realistic synthetic road geometries if OSRM is unreachable."""
     # Direct route with mid-bend
     mid_lat = (lat1 + lat2) / 2.0
@@ -189,8 +205,16 @@ def _get_synthetic_fallback_routes(
         [lon2, lat2],
     ]
     return [
-        {"distance": 14200, "duration": 2100, "geometry": {"coordinates": r1_coords, "type": "LineString"}},
-        {"distance": 16800, "duration": 2400, "geometry": {"coordinates": r2_coords, "type": "LineString"}},
+        {
+            "distance": 14200,
+            "duration": 2100,
+            "geometry": {"coordinates": r1_coords, "type": "LineString"},
+        },
+        {
+            "distance": 16800,
+            "duration": 2400,
+            "geometry": {"coordinates": r2_coords, "type": "LineString"},
+        },
     ]
 
 
@@ -202,7 +226,9 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
     if not src_clean or not dst_clean:
         raise ValueError("Source and destination must be non-empty text strings.")
     if src_clean.lower() == dst_clean.lower():
-        raise ValueError("Source and destination cannot be identical. Please enter distinct locations.")
+        raise ValueError(
+            "Source and destination cannot be identical. Please enter distinct locations."
+        )
 
     # 2. Geocode Source and Destination
     src_lat, src_lon, src_name = await geocode_location(src_clean)
@@ -222,7 +248,7 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
     )
 
     client = get_http_client()
-    raw_routes: List[dict] = []
+    raw_routes: List[Dict[str, Any]] = []
     try:
         resp = await client.get(osrm_url, timeout=6.0)
         if resp.status_code == 200:
@@ -253,7 +279,9 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
         no2_vals: List[float] = []
         aqi_vals: List[int] = []
 
-        for (pt_lat, pt_lon, order), (wp_pm25, wp_pm10, wp_no2, wp_aqi, wp_cat) in zip(sampled_pts, waypoint_results):
+        for (pt_lat, pt_lon, order), (wp_pm25, wp_pm10, wp_no2, wp_aqi, wp_cat) in zip(
+            sampled_pts, waypoint_results
+        ):
             waypoints.append(
                 RouteWaypoint(
                     lat=pt_lat,
@@ -281,7 +309,11 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
 
         # Compute estimated inhalation dose for commuter
         # Default breathing rate: adult driving=0.6 m³/h, cycling/walking=1.3 m³/h
-        breathing_rate = 1.3 if request.travel_mode in (CommuteTravelMode.CYCLING, CommuteTravelMode.WALKING) else 0.6
+        breathing_rate = (
+            1.3
+            if request.travel_mode in (CommuteTravelMode.CYCLING, CommuteTravelMode.WALKING)
+            else 0.6
+        )
         filter_eff = 0.85 if request.travel_mode == CommuteTravelMode.DRIVING else 0.0
         # If commuter is identified from household, adapt
         commuter_name: Optional[str] = None
@@ -306,17 +338,17 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
 
         route_options.append(
             RouteOptionMetrics(
-                routeId=f"route-{idx + 1}",
+                route_id=f"route-{idx + 1}",
                 label=label,
-                distanceKm=dist_km,
-                durationMin=dur_min,
-                meanAqi=mean_aqi,
-                peakAqi=peak_aqi,
-                meanPm25=mean_pm25,
-                peakPm25=peak_pm25,
-                meanNo2=mean_no2,
-                estimatedDoseUg=round(dose, 1),
-                geometryGeojson=r_data.get("geometry", {}),
+                distance_km=dist_km,
+                duration_min=dur_min,
+                mean_aqi=mean_aqi,
+                peak_aqi=peak_aqi,
+                mean_pm25=mean_pm25,
+                peak_pm25=peak_pm25,
+                mean_no2=mean_no2,
+                estimated_dose_ug=round(dose, 1),
+                geometry_geojson=r_data.get("geometry", {}),
                 waypoints=waypoints,
             )
         )
@@ -330,7 +362,9 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
 
     aqi_diff = dirty_route.mean_aqi - clean_route.mean_aqi
     dose_diff = round(max(0.0, dirty_route.estimated_dose_ug - clean_route.estimated_dose_ug), 1)
-    savings_pct = round(((dirty_route.mean_aqi - clean_route.mean_aqi) / max(1, dirty_route.mean_aqi)) * 100.0, 1)
+    savings_pct = round(
+        ((dirty_route.mean_aqi - clean_route.mean_aqi) / max(1, dirty_route.mean_aqi)) * 100.0, 1
+    )
 
     # 6. Generate explainable comparison summary
     if aqi_diff > 5:
@@ -346,14 +380,14 @@ async def compare_commute_routes(request: RouteCompareRequest) -> RouteCompariso
         )
 
     return RouteComparisonResponse(
-        sourceResolved=src_name,
-        destinationResolved=dst_name,
-        travelMode=request.travel_mode,
+        source_resolved=src_name,
+        destination_resolved=dst_name,
+        travel_mode=request.travel_mode,
         routes=route_options,
-        cleanestRouteIndex=cleanest_idx,
-        aqiDifferencePoints=aqi_diff,
-        exposureSavingsPercent=savings_pct,
-        inhaledPm25AvoidedUg=dose_diff,
-        comparisonSummary=summary,
-        commuterTargetName=commuter_name,
+        cleanest_route_index=cleanest_idx,
+        aqi_difference_points=aqi_diff,
+        exposure_savings_percent=savings_pct,
+        inhaled_pm25_avoided_ug=dose_diff,
+        comparison_summary=summary,
+        commuter_target_name=commuter_name,
     )
